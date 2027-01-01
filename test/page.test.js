@@ -49,6 +49,11 @@ test('#12: the start screen and the story name the whole team, and links open in
   for (const link of links) assert.match(link, /target="_blank" rel="noopener"/);
 });
 
+test('#13: the story names the original tool, platform and download sizes', () => {
+  const story = html.slice(html.indexOf('id="screen-story"'), html.indexOf('id="screen-paused"'));
+  for (const fact of ['Game Maker', 'Windows', '14 MB', '66 MB', 'none of the original files']) assert.ok(story.includes(fact), fact);
+});
+
 test('#7 AC7: the best score is kept, and blocked storage does no harm', () => {
   const data = {};
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
