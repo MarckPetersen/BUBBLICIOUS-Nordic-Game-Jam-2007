@@ -74,6 +74,9 @@ dd { margin: 0; font-weight: bold; font-variant-numeric: tabular-nums; }
 .panel h3 { margin: 8px 0 -6px; font-size: 1.2rem; color: var(--light); }
 .panel ul { margin: -6px 0 0; padding-left: 1.3em; }
 .panel a { color: var(--light); display: inline-block; padding: 6px 0; }
+.panel figure { margin: 0; }
+.panel img { display: block; max-width: 100%; height: auto; border-radius: 12px; }
+.panel figcaption { margin-top: 6px; font-size: .9rem; }
 .byline { font-weight: bold; }
 @media (max-width: 480px) { .buttons { gap: 2px 12px; } }
 

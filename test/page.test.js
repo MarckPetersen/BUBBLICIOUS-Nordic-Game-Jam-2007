@@ -98,6 +98,11 @@ test('#13: the story names the original tool and platform', () => {
   for (const fact of ['Game Maker', 'Windows', 'none of the original files']) assert.ok(story.includes(fact), fact);
 });
 
+test('#17: the team photo has a description and a caption', () => {
+  assert.match(html, /<img src="assets\/team-2007\.jpg"[^>]* alt="[^"]+"/);
+  assert.ok(html.includes("<figcaption>Team photo from the game's 2007 page</figcaption>"));
+});
+
 test('#7 AC7: the best score is kept, and blocked storage does no harm', () => {
   const data = {};
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
