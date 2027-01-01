@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>BUBBLICIOUS - a recreation</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Guide an air bubble from the sea floor to the surface. An unofficial recreation of a Nordic Game Jam 2007 game.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2388b9c4' stroke='%23c5d4f2' stroke-width='2'/%3E%3Ccircle cx='23' cy='12' r='4' fill='%23fff'/%3E%3Ccircle cx='24' cy='12' r='2'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <canvas id="view" aria-label="The underwater game view"></canvas>
+
+  <div id="hud" hidden>
+    <div class="air">
+      <span id="air-label">Air</span>
+      <div class="meter" id="meter" role="meter" aria-labelledby="air-label" aria-valuemin="0" aria-valuemax="100"><i id="air-bar"></i></div>
+      <b id="air-number">60</b>
+    </div>
+    <div class="depth"><b id="depth">500</b> m <small id="zone"></small></div>
+  </div>
+
+  <main>
+    <section id="screen-start" class="screen" hidden>
+      <h1 data-letters="Bubblicious" data-style="title"></h1>
+      <p class="lead">You are a bubble of air. Reach the surface before you run out.</p>
+      <div class="buttons">
+        <button data-action="play" data-letters="Play"></button>
+        <button data-action="credits" data-letters="Credits"></button>
+      </div>
+      <ul class="guide">
+        <li><kbd>&larr;</kbd> <kbd>&rarr;</kbd> turn</li>
+        <li><kbd>&uarr;</kbd> boost, which costs air</li>
+        <li><kbd>P</kbd> pause</li>
+      </ul>
+      <p class="hint">Collect bubbles for more air. More air makes you bigger, and big bubbles do not fit through narrow cracks.</p>
+      <p class="best" data-best hidden></p>
+    </section>
+
+    <section id="screen-paused" class="screen" hidden>
+      <h2 data-letters="Paused"></h2>
+      <div class="buttons">
+        <button data-action="resume" data-letters="Play on"></button>
+        <button data-action="menu" data-letters="Menu"></button>
+      </div>
+    </section>
+
+    <section id="screen-lost" class="screen" hidden>
+      <h2 data-letters="Pop!"></h2>
+      <p class="lead">You ran out of air <b id="lost-depth"></b> m below the surface.</p>
+      <p id="lost-climb"></p>
+      <div class="buttons">
+        <button data-action="play" data-letters="Try again"></button>
+        <button data-action="menu" data-letters="Menu"></button>
+      </div>
+    </section>
+
+    <section id="screen-won" class="screen" hidden>
+      <h2 data-letters="Surface!"></h2>
+      <dl>
+        <div><dt>Time</dt><dd id="won-time"></dd></div>
+        <div><dt>Air left</dt><dd id="won-air"></dd></div>
+        <div class="total"><dt>Score</dt><dd id="won-score"></dd></div>
+      </dl>
+      <p class="best" data-best></p>
+      <div class="buttons">
+        <button data-action="play" data-letters="Play again"></button>
+        <button data-action="menu" data-letters="Menu"></button>
+      </div>
+    </section>
+
+    <section id="screen-credits" class="screen" hidden>
+      <h2 data-letters="Credits"></h2>
+      <div class="credits">
+        <p>BUBBLICIOUS was originally created at Nordic Game Jam 2007, IT University of Copenhagen, 2-4 February 2007, by:<br>
+        Michael Frost, Gorm Lai, Brajesh Lal, Marck Øberg Petersen, Allan Schiøtz and Kasper Skovgaard Kristensen.</p>
+        <p>This is an unofficial recreation made in 2027 by Marck Øberg Petersen with AI-assisted tooling. The look is inspired by screenshots of the original Game Maker version. All code and artwork here is new.</p>
+      </div>
+      <div class="buttons">
+        <button data-action="menu" data-letters="Back"></button>
+      </div>
+    </section>
+  </main>
+
+  <noscript>This game needs JavaScript.</noscript>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
