@@ -1,0 +1,63 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { createInput } from '../src/input.js';
+import { bubbleLetters } from '../src/lettering.js';
+import { loadBest, saveBest } from '../src/storage.js';
+
+const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+
+test('#1 AC1: every local file is relative and exists', () => {
+  const links = [...html.matchAll(/(?:src|href)="(?!data:|https:)([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(links.length >= 2);
+  for (const link of links) {
+    assert.ok(!link.startsWith('/'), link);
+    assert.ok(existsSync(new URL(`../${link}`, import.meta.url)), link);
+  }
+});
+
+test('#2: arrows and A, D, W work, also at the same time', () => {
+  const input = createInput();
+  input.press('ArrowLeft');
+  input.press('KeyW');
+  assert.deepEqual(input.read(), { left: true, right: false, boost: true });
+  input.release('ArrowLeft');
+  input.press('KeyD');
+  assert.deepEqual(input.read(), { left: false, right: true, boost: true });
+  input.clear();
+  assert.deepEqual(input.read(), { left: false, right: false, boost: false });
+});
+
+test('every word on the screens can be drawn with the bubble letters', () => {
+  for (const [, word] of html.matchAll(/data-letters="([^"]+)"/g)) assert.match(bubbleLetters(word), /^<svg/);
+});
+
+test('#7 AC9: the credits are word for word', () => {
+  const text = html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+  assert.ok(text.includes('BUBBLICIOUS was originally created at Nordic Game Jam 2007, IT University of Copenhagen, 2-4 February 2007, by: Michael Frost, Gorm Lai, Brajesh Lal, Marck Øberg Petersen, Allan Schiøtz and Kasper Skovgaard Kristensen.'));
+  assert.ok(text.includes('This is an unofficial recreation made in 2027 by Marck Øberg Petersen with AI-assisted tooling. The look is inspired by screenshots of the original Game Maker version. All code and artwork here is new.'));
+});
+
+test('#12: the start screen and the story name the whole team, and links open in a new tab', () => {
+  const start = html.slice(html.indexOf('id="screen-start"'), html.indexOf('id="screen-story"'));
+  const story = html.slice(html.indexOf('id="screen-story"'), html.indexOf('id="screen-paused"'));
+  for (const name of ['Michael Frost', 'Gorm Lai', 'Brajesh Lal', 'Marck Øberg Petersen', 'Allan Schiøtz', 'Kasper Skovgaard Kristensen']) {
+    assert.ok(start.includes(name) && story.includes(name), name);
+  }
+  const links = story.match(/<a [^>]+>/g);
+  assert.equal(links.length, 2);
+  for (const link of links) assert.match(link, /target="_blank" rel="noopener"/);
+});
+
+test('#7 AC7: the best score is kept, and blocked storage does no harm', () => {
+  const data = {};
+  const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
+  assert.equal(loadBest(store), 0);
+  assert.equal(saveBest(100, store), true);
+  assert.equal(saveBest(90, store), false);
+  assert.equal(loadBest(store), 100);
+
+  const blocked = { getItem() { throw new Error('blocked'); }, setItem() { throw new Error('blocked'); } };
+  assert.equal(saveBest(200, blocked), true);
+  assert.equal(loadBest(blocked), 200);
+});
