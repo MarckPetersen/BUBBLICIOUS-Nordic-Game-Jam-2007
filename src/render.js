@@ -51,6 +51,7 @@ export function createRenderer(canvas) {
   let flip = 1;
   let particles = [];
   let trailTimer = 0;
+  let covered = 0; // height at the bottom hidden by the touch buttons, in screen pixels
   const pictures = new Map(); // finished drawings of the rocks
 
   function resize() {
@@ -538,6 +539,10 @@ export function createRenderer(canvas) {
       app = game;
     },
 
+    setCovered(pixels) {
+      covered = pixels;
+    },
+
     effect(event) {
       if (event.type === 'collect') addParticles(event.x, event.y, 7, 2.2, 0.12);
       if (event.type === 'hit') addParticles(event.x, event.y, 16, 4, 0.16);
@@ -552,7 +557,7 @@ export function createRenderer(canvas) {
       const menu = ['start', 'credits', 'story'].includes(screen);
       const wanted = Math.min(
         menu ? MENU_DEPTH - viewH * 0.5 : Math.max(game.bubble.y - viewH * 0.58, -viewH * 0.3),
-        FLOOR + 7 - viewH,
+        FLOOR + 7 - viewH + (menu ? 0 : (covered * viewH) / canvas.clientHeight),
       );
       if (camera === null || menu) camera = wanted;
       camera += (wanted - camera) * (1 - Math.exp(-5 * seconds));
