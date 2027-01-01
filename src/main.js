@@ -8,6 +8,7 @@ import { createRenderer } from './render.js';
 import { loadBest, saveBest } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
+const TEXT_SCREENS = ['credits', 'story'];
 const END_PAUSE = 1.1; // seconds to see the burst or the surface before the result appears
 
 for (const el of document.querySelectorAll('[data-letters]')) {
@@ -58,6 +59,10 @@ const actions = {
     show('start');
   },
   credits: () => show('credits'),
+  story() {
+    show('story');
+    $('screen-story').scrollTop = 0;
+  },
 };
 
 function pause() {
@@ -106,8 +111,8 @@ window.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
   const { code } = event;
   const isArrow = code.startsWith('Arrow');
-  // Arrow keys must never scroll the page, except to read long text on the credits screen.
-  if (isArrow && app.screen !== 'credits') event.preventDefault();
+  // Arrow keys must never scroll the page, except to read the longer texts.
+  if (isArrow && !TEXT_SCREENS.includes(app.screen)) event.preventDefault();
   if (app.screen === 'playing') {
     input.press(code);
     if (code === 'Space') event.preventDefault();
@@ -117,7 +122,7 @@ window.addEventListener('keydown', (event) => {
   if (code === 'KeyP' || code === 'Escape') {
     if (app.screen === 'playing') pause();
     else if (app.screen === 'paused') actions.resume();
-    else if (app.screen === 'credits' && code === 'Escape') actions.menu();
+    else if (TEXT_SCREENS.includes(app.screen) && code === 'Escape') actions.menu();
   } else if (code === 'Space' || code === 'Enter' || code === 'NumpadEnter') {
     if (event.target.closest?.('button')) return; // the focused button handles it
     if (['start', 'lost', 'won'].includes(app.screen)) {

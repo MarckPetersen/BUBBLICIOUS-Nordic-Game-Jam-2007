@@ -549,7 +549,7 @@ export function createRenderer(canvas) {
       app = game;
       clock += seconds;
       resize();
-      const menu = screen === 'start' || screen === 'credits';
+      const menu = ['start', 'credits', 'story'].includes(screen);
       const wanted = Math.min(
         menu ? MENU_DEPTH - viewH * 0.5 : Math.max(game.bubble.y - viewH * 0.58, -viewH * 0.3),
         FLOOR + 7 - viewH,

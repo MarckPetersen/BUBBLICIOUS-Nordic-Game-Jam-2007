@@ -38,6 +38,17 @@ test('#7 AC9: the credits are word for word', () => {
   assert.ok(text.includes('This is an unofficial recreation made in 2027 by Marck Øberg Petersen with AI-assisted tooling. The look is inspired by screenshots of the original Game Maker version. All code and artwork here is new.'));
 });
 
+test('#12: the start screen and the story name the whole team, and links open in a new tab', () => {
+  const start = html.slice(html.indexOf('id="screen-start"'), html.indexOf('id="screen-story"'));
+  const story = html.slice(html.indexOf('id="screen-story"'), html.indexOf('id="screen-paused"'));
+  for (const name of ['Michael Frost', 'Gorm Lai', 'Brajesh Lal', 'Marck Øberg Petersen', 'Allan Schiøtz', 'Kasper Skovgaard Kristensen']) {
+    assert.ok(start.includes(name) && story.includes(name), name);
+  }
+  const links = story.match(/<a [^>]+>/g);
+  assert.equal(links.length, 2);
+  for (const link of links) assert.match(link, /target="_blank" rel="noopener"/);
+});
+
 test('#7 AC7: the best score is kept, and blocked storage does no harm', () => {
   const data = {};
   const store = { getItem: (k) => data[k] ?? null, setItem: (k, v) => (data[k] = v) };
