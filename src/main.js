@@ -6,7 +6,8 @@ import { createInput } from './input.js';
 import { bubbleLetters } from './lettering.js';
 import { createRenderer } from './render.js';
 import { setUpTouch } from './touch.js';
-import { loadBest, saveBest } from './storage.js';
+import { createSound } from './sound.js';
+import { loadBest, loadMuted, saveBest, saveMuted } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
 const TEXT_SCREENS = ['credits', 'story'];
@@ -19,6 +20,8 @@ for (const el of document.querySelectorAll('[data-letters]')) {
 
 const renderer = createRenderer($('view'));
 const input = createInput();
+let muted = loadMuted();
+const sound = createSound(muted);
 
 // Exported so the game can be inspected from automated browser tests.
 export const app = { screen: 'start', game: createGame() };
@@ -32,6 +35,7 @@ function show(screen) {
   $('hud').hidden = !inGame;
   $('controls').hidden = !inGame;
   makeRoomForButtons();
+  if (screen !== 'playing') sound.boost(false);
   const first = document.querySelector(`#screen-${screen} button`);
   if (first) first.focus({ preventScroll: true });
   else document.activeElement?.blur();
@@ -42,6 +46,14 @@ function makeRoomForButtons() {
   const upright = window.innerHeight > window.innerWidth;
   const top = $('controls').getBoundingClientRect().top;
   renderer.setCovered(upright && top > 0 ? window.innerHeight - top : 0);
+}
+
+function showSoundChoice() {
+  for (const el of document.querySelectorAll('[data-sound]')) {
+    el.classList.toggle('muted', muted);
+    if (el.dataset.sound === 'text') el.textContent = muted ? 'Sound is off' : 'Sound is on';
+    else el.setAttribute('aria-label', muted ? 'Turn sound on' : 'Turn sound off');
+  }
 }
 
 function showBest(isNew = false) {
@@ -70,6 +82,12 @@ const actions = {
     show('start');
   },
   pause,
+  mute() {
+    muted = !muted;
+    sound.setMuted(muted);
+    saveMuted(muted);
+    showSoundChoice();
+  },
   credits: () => show('credits'),
   story() {
     show('story');
@@ -116,8 +134,14 @@ function updateHud() {
 
 document.addEventListener('click', (event) => {
   const button = event.target.closest('[data-action]');
-  if (button) actions[button.dataset.action]();
+  if (!button) return;
+  actions[button.dataset.action]();
+  // Otherwise Enter or Space would press the button again during play.
+  if (app.screen === 'playing') button.blur();
 });
+
+// Browsers only allow sound after the player has pressed something.
+for (const type of ['keydown', 'pointerup', 'click']) window.addEventListener(type, () => sound.unlock(), true);
 
 window.addEventListener('keydown', (event) => {
   if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -131,6 +155,7 @@ window.addEventListener('keydown', (event) => {
   }
   if (event.repeat) return;
 
+  if (code === 'KeyM') actions.mute();
   if (code === 'KeyP' || code === 'Escape') {
     if (app.screen === 'playing') pause();
     else if (app.screen === 'paused') actions.resume();
@@ -170,7 +195,11 @@ function frame(now) {
 
   if (app.screen === 'playing') {
     leftover = advance(game, input.read(), seconds, leftover);
-    for (const event of game.events.splice(0)) renderer.effect(event, game);
+    for (const event of game.events.splice(0)) {
+      renderer.effect(event, game);
+      sound.play(event.type, event);
+    }
+    sound.boost(game.boosting && game.status === 'playing');
     updateHud();
     if (game.status !== 'playing') {
       endTimer = END_PAUSE;
@@ -186,6 +215,12 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 
+const calm = window.matchMedia('(prefers-reduced-motion: reduce)');
+const applyCalm = () => renderer.setCalm(calm.matches);
+calm.addEventListener?.('change', applyCalm);
+applyCalm();
+
+showSoundChoice();
 showBest();
 show('start');
 requestAnimationFrame(frame);

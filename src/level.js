@@ -197,6 +197,7 @@ const DECOR = [
   ['seagrass', 31, 240], ['starfish', 18, 210], ['coral', 30, 178], ['starfish', 7, 148],
   ['mussel', 15, 118], ['branch', 6, 86], ['starfish', 16, 88], ['seagrass', 30, 56],
   ['conch', 20, 58], ['branch', 18, 28], ['coral', 3, 26],
+  ['trail', 13, 283], ['trail', 26, 192], ['trail', 11, 162], ['trail', 14, 100],
 ].map(([kind, x, y]) => ({ kind, x, y: edgeAt(x, y) }));
 
 export const LEVEL = {
