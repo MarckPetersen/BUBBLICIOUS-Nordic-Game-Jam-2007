@@ -1,4 +1,4 @@
-// Remembers the best score in this browser. If storage is blocked, the game simply
+// Remembers the best score and the sound choice in this browser. If storage is blocked, the game simply
 // remembers it until the page is closed.
 
 const KEY = 'bubblicious.best';
@@ -32,4 +32,22 @@ export function saveBest(score, store = defaultStore()) {
     // Storage is not available.
   }
   return true;
+}
+
+const MUTED_KEY = 'bubblicious.muted';
+
+export function loadMuted(store = defaultStore()) {
+  try {
+    return store.getItem(MUTED_KEY) === 'yes';
+  } catch {
+    return false;
+  }
+}
+
+export function saveMuted(muted, store = defaultStore()) {
+  try {
+    store.setItem(MUTED_KEY, muted ? 'yes' : 'no');
+  } catch {
+    // Storage is not available.
+  }
 }

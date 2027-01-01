@@ -51,6 +51,7 @@ export function createRenderer(canvas) {
   let flip = 1;
   let particles = [];
   let trailTimer = 0;
+  let calm = false; // true when the player has asked for less motion
   let covered = 0; // height at the bottom hidden by the touch buttons, in screen pixels
   const pictures = new Map(); // finished drawings of the rocks
 
@@ -102,6 +103,46 @@ export function createRenderer(canvas) {
     ctx.lineWidth = 0.18;
     ctx.strokeStyle = '#d9fff4';
     ctx.stroke();
+  }
+
+  // Soft rays of light below the surface.
+  function drawLight(top) {
+    if (top > 110) return;
+    for (let i = 0; i < 6; i++) {
+      const x = -4 + i * 8 + Math.sin(clock * 0.15 + i * 2) * 1.5;
+      const wide = 1.6 + (i % 3) * 1.1;
+      const g = ctx.createLinearGradient(0, 0, 0, 105);
+      g.addColorStop(0, 'rgb(235 255 240 / .2)');
+      g.addColorStop(1, 'rgb(235 255 240 / 0)');
+      ctx.beginPath();
+      ctx.moveTo(x, 0.6);
+      ctx.lineTo(x + wide, 0.6);
+      ctx.lineTo(x + wide * 3 - 20, 105);
+      ctx.lineTo(x - 20, 105);
+      ctx.closePath();
+      ctx.fillStyle = g;
+      ctx.fill();
+    }
+  }
+
+  // Dim hills with seagrass behind the sea floor.
+  function drawHills(top) {
+    if (top + viewH < 474) return;
+    const hill = (x, far) => (far ? 487 : 492) - Math.sin(x * (far ? 0.13 : 0.19) + (far ? 0.5 : 3.4)) * (far ? 4 : 3);
+    for (const far of [true, false]) {
+      const color = far ? '#1d5238' : '#184630';
+      for (let x = -1; x < WIDTH + 1; x += 0.55) {
+        const tall = 1.6 + Math.sin(x * 7.3) * 0.9 + Math.sin(x * 0.7) * 1.1;
+        if (tall > 1.2) line([[x, hill(x, far) + 0.3], [x + Math.sin(x * 3 + clock * 0.5) * 0.35, hill(x, far) - tall]], 0.1, color);
+      }
+      ctx.beginPath();
+      ctx.moveTo(-1, 505);
+      for (let x = -1; x <= WIDTH + 1; x += 1) ctx.lineTo(x, hill(x, far));
+      ctx.lineTo(WIDTH + 1, 505);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
   }
 
   // --- Rocks -------------------------------------------------------------
@@ -259,6 +300,12 @@ export function createRenderer(canvas) {
         line([[x * 0.8, -tall * 0.5], [x * 0.8 + 0.35, -tall * 0.85]], 0.13, '#a65c4e');
       }
     },
+    // Tiny bubbles caught under a rock, as in one of the 2007 screenshots.
+    trail() {
+      const spots = [[-2.2, 1, 0.34], [-1.7, 0.55, 0.18], [-1.35, 0.7, 0.2], [-1, 0.35, 0.22], [-0.6, 0.3, 0.2], [-0.2, 0.25, 0.26],
+        [0.25, 0.3, 0.2], [0.65, 0.35, 0.22], [1, 0.5, 0.18], [1.5, 0.8, 0.09], [1.9, 1, 0.08], [2.5, 1.6, 0.17], [2.85, 2, 0.14]];
+      for (const [x, y, r] of spots) drawAir(x, y + Math.sin(clock + x) * 0.06, r, 0.85);
+    },
     starfish() {
       ctx.translate(0, -0.15);
       ctx.beginPath();
@@ -346,7 +393,7 @@ export function createRenderer(canvas) {
     const target = facing < -0.08 ? -1 : facing > 0.08 ? 1 : Math.sign(flip) || 1;
     flip += (target - flip) * Math.min(1, seconds * 10);
     // A calm pulse while nothing can hurt the bubble.
-    const alpha = game.safeFor > 0 ? 0.68 + 0.27 * Math.cos(game.safeFor * TAU * 1.33) : 1;
+    const alpha = game.safeFor <= 0 ? 1 : calm ? 0.6 : 0.68 + 0.27 * Math.cos(game.safeFor * TAU * 1.33);
 
     ctx.save();
     ctx.translate(b.x, b.y);
@@ -497,6 +544,7 @@ export function createRenderer(canvas) {
   // --- Small effects ----------------------------------------------------------
 
   function addParticles(x, y, count, speed, size) {
+    if (calm) count = Math.ceil(count / 4);
     for (let i = 0; i < count; i++) {
       const a = Math.random() * TAU;
       const v = speed * (0.4 + Math.random() * 0.6);
@@ -509,8 +557,9 @@ export function createRenderer(canvas) {
       trailTimer += seconds;
       const b = game.bubble;
       const r = radiusFor(game.air, game.config);
-      while (trailTimer > 0.035) {
-        trailTimer -= 0.035;
+      const gap = calm ? 0.12 : 0.035;
+      while (trailTimer > gap) {
+        trailTimer -= gap;
         addParticles(b.x - Math.sin(b.heading) * r * 1.2, b.y + Math.cos(b.heading) * r * 1.2, 1, 0.9, 0.15);
       }
     }
@@ -539,6 +588,10 @@ export function createRenderer(canvas) {
       app = game;
     },
 
+    setCalm(value) {
+      calm = value;
+    },
+
     setCovered(pixels) {
       covered = pixels;
     },
@@ -552,7 +605,7 @@ export function createRenderer(canvas) {
 
     draw(game, screen, seconds) {
       app = game;
-      clock += seconds;
+      if (!calm) clock += seconds; // only moves decoration, never the game itself
       resize();
       const menu = ['start', 'credits', 'story'].includes(screen);
       const wanted = Math.min(
@@ -567,6 +620,8 @@ export function createRenderer(canvas) {
       ctx.setTransform(scale, 0, 0, scale, ((viewW - WIDTH) / 2) * scale, -top * scale);
       ctx.lineJoin = 'round';
       drawWater(top);
+      drawLight(top);
+      drawHills(top);
 
       const visible = (y, margin = 6) => y > top - margin && y < bottom + margin;
       const { level } = game;
