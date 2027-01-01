@@ -5,6 +5,7 @@ import { zoneAt } from './level.js';
 import { createInput } from './input.js';
 import { bubbleLetters } from './lettering.js';
 import { createRenderer } from './render.js';
+import { setUpTouch } from './touch.js';
 import { loadBest, saveBest } from './storage.js';
 
 const $ = (id) => document.getElementById(id);
@@ -27,10 +28,20 @@ let endTimer = 0;
 function show(screen) {
   app.screen = screen;
   for (const el of document.querySelectorAll('.screen')) el.hidden = el.id !== `screen-${screen}`;
-  $('hud').hidden = screen !== 'playing' && screen !== 'paused' && screen !== 'ending';
+  const inGame = ['playing', 'paused', 'ending'].includes(screen);
+  $('hud').hidden = !inGame;
+  $('controls').hidden = !inGame;
+  makeRoomForButtons();
   const first = document.querySelector(`#screen-${screen} button`);
   if (first) first.focus({ preventScroll: true });
   else document.activeElement?.blur();
+}
+
+// On an upright phone the buttons cover the bottom of the screen, so the view moves up.
+function makeRoomForButtons() {
+  const upright = window.innerHeight > window.innerWidth;
+  const top = $('controls').getBoundingClientRect().top;
+  renderer.setCovered(upright && top > 0 ? window.innerHeight - top : 0);
 }
 
 function showBest(isNew = false) {
@@ -58,6 +69,7 @@ const actions = {
     showBest();
     show('start');
   },
+  pause,
   credits: () => show('credits'),
   story() {
     show('story');
@@ -140,6 +152,15 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause();
 });
 
+window.addEventListener('resize', makeRoomForButtons);
+
+const touch = setUpTouch({
+  controls: $('controls'),
+  input,
+  isPlaying: () => app.screen === 'playing',
+  onTouchScreen: makeRoomForButtons,
+});
+
 let last = performance.now();
 function frame(now) {
   // After a long stop, such as a sleeping computer, do not try to catch up.
@@ -160,6 +181,7 @@ function frame(now) {
     if (endTimer <= 0) finish();
   }
 
+  touch.update();
   renderer.draw(game, app.screen, app.screen === 'paused' ? 0 : seconds);
   requestAnimationFrame(frame);
 }

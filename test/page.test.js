@@ -28,6 +28,17 @@ test('#2: arrows and A, D, W work, also at the same time', () => {
   assert.deepEqual(input.read(), { left: false, right: false, boost: false });
 });
 
+test('#8 AC2: two fingers work together, and each can slide or lift on its own', () => {
+  const input = createInput();
+  input.touch(1, 'left');
+  input.touch(2, 'boost');
+  assert.deepEqual(input.read(), { left: true, right: false, boost: true });
+  input.touch(1, 'right');
+  assert.deepEqual(input.read(), { left: false, right: true, boost: true });
+  input.touch(2, null);
+  assert.deepEqual(input.read(), { left: false, right: true, boost: false });
+});
+
 test('every word on the screens can be drawn with the bubble letters', () => {
   for (const [, word] of html.matchAll(/data-letters="([^"]+)"/g)) assert.match(bubbleLetters(word), /^<svg/);
 });
